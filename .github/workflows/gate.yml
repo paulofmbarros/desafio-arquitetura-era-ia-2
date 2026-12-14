@@ -33,6 +33,7 @@ jobs:
         run: python -m pytest tests -q
 
       - name: Gate de qualidade (comparação pareada com a v1-baseline)
+        if: ${{ !cancelled() }}
         run: python -m evals.gate
 
       - name: Logs do ambiente
