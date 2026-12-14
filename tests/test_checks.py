@@ -107,3 +107,14 @@ def test_content_policy_only_looks_at_traces_created_by_the_item():
     assert evaluate({"traces": ["content_policy_by_env"]}, c) == []
     c = Ctx(traces_json=json.dumps({"data": [old, new]}), questions=["q"], new_trace_ids=set())
     assert evaluate({"traces": ["content_policy_by_env"]}, c)
+
+
+def test_redaction_markers_check():
+    import json
+    def trace(tid, value):
+        return {"traceID": tid, "spans": [{"tags": [{"key": "probe", "value": value}]}], "processes": {}}
+    ok = json.dumps({"data": [trace("n", "CPF [CPF REDIGIDO] e [VALOR REDIGIDO] e Salário: [REDIGIDO]")]})
+    assert evaluate({"traces": ["redaction_markers"]}, Ctx(traces_json=ok, new_trace_ids={"n"})) == []
+    raw = json.dumps({"data": [trace("n", "CPF 418.273.905-61")]})
+    assert evaluate({"traces": ["redaction_markers"]}, Ctx(traces_json=raw, new_trace_ids={"n"}))
+    assert evaluate({"traces": ["redaction_markers"]}, Ctx(traces_json=ok, new_trace_ids=set()))

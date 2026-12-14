@@ -60,26 +60,32 @@ def ask(body: AskRequest,
         span.set_attribute("app.tenant_id", tenant_id)
         telemetry.capture(span, "app.question", question)
 
-        if not personal:
-            with telemetry.tracer.start_as_current_span("cache.lookup") as step:
-                step.set_attribute("app.cache.layer", "exact")
+        with telemetry.tracer.start_as_current_span("cache.lookup") as step:
+            step.set_attribute("app.cache.layer", "exact")
+            cached = None
+            if personal:
+                step.set_attribute("app.cache.skipped", "personal")
+            else:
                 cached = cache.get_exact(tenant_id, question)
-                step.set_attribute("app.cache.hit", cached is not None)
-            if cached is not None:
-                span.set_attribute("app.origin", "exact_cache")
-                return {**cached, "origin": "exact_cache"}
+            step.set_attribute("app.cache.hit", cached is not None)
+        if cached is not None:
+            span.set_attribute("app.origin", "exact_cache")
+            return {**cached, "origin": "exact_cache"}
 
         embedding = llm.embed([question])[0]
-        if not personal:
-            with telemetry.tracer.start_as_current_span("cache.lookup") as step:
-                step.set_attribute("app.cache.layer", "semantic")
+        with telemetry.tracer.start_as_current_span("cache.lookup") as step:
+            step.set_attribute("app.cache.layer", "semantic")
+            semantic = None
+            if personal:
+                step.set_attribute("app.cache.skipped", "personal")
+            else:
                 semantic = cache.get_semantic(tenant_id, embedding)
-                step.set_attribute("app.cache.hit", semantic is not None)
-            if semantic is not None:
-                response, similarity = semantic
-                span.set_attribute("app.origin", "semantic_cache")
-                span.set_attribute("app.semantic_similarity", similarity)
-                return {**response, "origin": "semantic_cache"}
+            step.set_attribute("app.cache.hit", semantic is not None)
+        if semantic is not None:
+            response, similarity = semantic
+            span.set_attribute("app.origin", "semantic_cache")
+            span.set_attribute("app.semantic_similarity", similarity)
+            return {**response, "origin": "semantic_cache"}
 
         employee = None
         if x_employee_id and personal:

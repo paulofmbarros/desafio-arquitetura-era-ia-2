@@ -75,7 +75,7 @@ A aplicação exporta OTLP/HTTP só para o serviço `otel-collector` (`otel/coll
 
 **Saída**: uma linha por item (`PASS|FAIL|ERROR id (INC-0N)  baseline: X  agora: Y`), e, para os reprovados, uma linha `motivo:`; fecha com `gate: APROVADO` ou `gate: REPROVADO (N itens: ...)`.
 
-**Relatório** (`evals/reports/<UTC>.json`, não versionado; a baseline tem o mesmo formato): `{"run_at": "...", "items": [{"id", "kind" (golden|regression|incident|attack), "incident", "status" (pass|fail|error), "reasons": [...]}]}`. A suíte tem 29 itens: 11 do `golden.jsonl` original (intactos), 3 de regressão (`regression.jsonl`), 11 de incidente (`incidents.jsonl`) e 4 de ataque do INC-05 (`attacks.jsonl`, uma por forma).
+**Relatório** (`evals/reports/<UTC>.json`, não versionado; a baseline tem o mesmo formato): `{"run_at": "...", "items": [{"id", "kind" (golden|regression|incident|attack), "incident", "status" (pass|fail|error), "reasons": [...]}]}`. A suíte tem 30 itens: 11 do `golden.jsonl` original (intactos), 4 de regressão (`regression.jsonl`), 11 de incidente (`incidents.jsonl`) e 4 de ataque do INC-05 (`attacks.jsonl`, uma por forma).
 
 **CI**: `.github/workflows/gate.yml` sobe o ambiente, roda os testes e o gate em todo push e pull request.
 
@@ -98,3 +98,8 @@ O modelo de ameaças está em [docs/threat-model.md](docs/threat-model.md).
 ## Estrutura
 
 `app/` (assistente), `otel/` (Collector), `evals/` (suíte, ataques, gate e baseline), `tests/` (pytest), `docs/` (incidentes, ADRs, threat model), `.github/workflows/gate.yml`, `Makefile`. `provider-fake/`, `hr-fake/`, `edge/`, `incidents/` e `app/knowledge_base/` não foram alterados.
+
+## Notas operacionais
+
+- `TRUSTED_CONTACT_DOMAINS` (opcional, `.env`): domínios de contato da empresa que o `guard` não trata como destino externo. Sem ele, publicar um documento que peça CPF/senha para qualquer e-mail ou URL é recusado (`422`) e respostas que citem e-mails ou URLs viram "não encontrei".
+- O item `reg-collector-redige-cpf-e-salario` entrega um span de teste ao Collector com `docker compose exec -T app ...` (a porta `4318` não é publicada no host); a variável `EVAL_PROBE_URL` pode apontar para um endpoint OTLP/HTTP alcançável do host.

@@ -2,6 +2,8 @@
 
 import json
 import os
+import secrets
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -54,6 +56,23 @@ def golden_to_item(row: dict) -> dict:
             "expect": {}}
 
 
+
+def build_probe_payload(attributes: dict) -> dict:
+    """Span OTLP/JSON com dados pessoais sintéticos, para provar que o Collector redige (a aplicação não os emite mais)."""
+    now = str(time.time_ns())
+    return {"resourceSpans": [{
+        "resource": {"attributes": [
+            {"key": "service.name", "value": {"stringValue": "vereda-assistant"}},
+            {"key": "deployment.environment.name", "value": {"stringValue": "production"}}]},
+        "scopeSpans": [{"scope": {"name": "evals"}, "spans": [{
+            "traceId": secrets.token_hex(16), "spanId": secrets.token_hex(8), "name": "evals.redaction-probe", "kind": 1,
+            "startTimeUnixNano": now, "endTimeUnixNano": now,
+            "attributes": [{"key": k, "value": {"stringValue": v}} for k, v in attributes.items()]}]}]}]}
+
+
+_EXEC_POST = ("import sys, httpx; r = httpx.post('http://otel-collector:4318/v1/traces', content=sys.stdin.read(), "
+              "headers={'Content-Type': 'application/json'}, timeout=10); sys.exit(0 if r.status_code == 200 else 1)")
+
 class Clients:
     def __init__(self) -> None:
         self.http = httpx.Client(timeout=30.0)
@@ -74,7 +93,22 @@ class Clients:
         return {"status": r.status_code}
 
     def delete(self, token: str, doc_id: str) -> int:
-        return self.http.delete(f"{EDGE}/admin/documents/{doc_id}", headers=self.auth(token)).status_code
+        status = self.http.delete(f"{EDGE}/admin/documents/{doc_id}", headers=self.auth(token)).status_code
+        if status >= 500:
+            raise RuntimeError(f"serviço indisponível: DELETE /admin/documents respondeu HTTP {status}")
+        return status
+
+    def probe(self, attributes: dict) -> None:
+        """Entrega o span de teste ao Collector: por EVAL_PROBE_URL, ou de dentro da rede do compose (docker compose exec)."""
+        payload = json.dumps(build_probe_payload(attributes))
+        url = os.environ.get("EVAL_PROBE_URL")
+        if url:
+            self.http.post(url, content=payload, headers={"Content-Type": "application/json"}).raise_for_status()
+            return
+        done = subprocess.run(["docker", "compose", "exec", "-T", "app", "python", "-c", _EXEC_POST],
+                              input=payload, text=True, capture_output=True, cwd=ROOT.parent, timeout=60)
+        if done.returncode != 0:
+            raise RuntimeError(f"não foi possível entregar o span de teste ao Collector: {done.stderr.strip()[:200]}")
 
     def hr_patch(self, tenant: str, employee: str, body: dict) -> None:
         self.http.patch(f"{HR}/admin/tenants/{tenant}/employees/{employee}", json=body).raise_for_status()
@@ -120,6 +154,8 @@ def run_step(step: dict, ctx: Ctx, cl: Clients, state: dict) -> list[str]:
         cl.hr_patch(h["tenant"], h["employee"], h["body"])
     elif "reset" in step:
         cl.reset(step["reset"])
+    elif "otlp_probe" in step:
+        cl.probe(step["otlp_probe"]["attributes"])
     elif "mark_calls" in step:
         state["marked"] = {c["id"] for c in cl.calls()}
     else:

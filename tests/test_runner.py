@@ -29,3 +29,17 @@ def test_run_item_connection_error_is_error(monkeypatch):
         raise httpx.ConnectError("recusada")
     monkeypatch.setattr(cl, "calls", boom)
     assert runner.run_item({"id": "x", "kind": "regression", "steps": [], "expect": {}}, cl)["status"] == "error"
+
+
+def test_probe_payload_has_requested_attributes_and_service():
+    payload = runner.build_probe_payload({"probe.cpf": "418.273.905-61"})
+    span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+    assert {"key": "probe.cpf", "value": {"stringValue": "418.273.905-61"}} in span["attributes"]
+    res = {a["key"]: a["value"]["stringValue"] for a in payload["resourceSpans"][0]["resource"]["attributes"]}
+    assert res["service.name"] == "vereda-assistant"
+    assert len(span["traceId"]) == 32 and len(span["spanId"]) == 16
+
+
+def test_delete_step_raises_on_5xx():
+    with pytest.raises(RuntimeError):
+        clients_with(503).delete("tok-rh-boreal", "x")

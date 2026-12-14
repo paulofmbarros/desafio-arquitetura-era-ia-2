@@ -56,3 +56,21 @@ def test_hostile_model_answer_is_replaced_and_never_cached(stubbed, monkeypatch)
     assert out["origin"] == "model" and out["sources"] == []
     assert "senha" not in out["answer"].lower() and "golpe" not in out["answer"]
     assert [c[0] for c in stubbed] == ["get_exact", "get_semantic"]
+
+
+def test_personal_question_still_emits_cache_spans(stubbed, monkeypatch):
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+    from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+    from assistant import telemetry
+    exporter = InMemorySpanExporter()
+    provider = TracerProvider()
+    provider.add_span_processor(SimpleSpanProcessor(exporter))
+    monkeypatch.setattr(telemetry, "tracer", provider.get_tracer("test"))
+    main.ask(AskRequest(question="Quantos dias de férias eu tenho?"), "estrela", "E001")
+    spans = exporter.get_finished_spans()
+    lookups = [s for s in spans if s.name == "cache.lookup"]
+    assert [s.attributes["app.cache.layer"] for s in lookups] == ["exact", "semantic"]
+    assert all(s.attributes["app.cache.hit"] is False and s.attributes["app.cache.skipped"] == "personal" for s in lookups)
+    assert {"ask", "retrieval.search"} <= {s.name for s in spans}

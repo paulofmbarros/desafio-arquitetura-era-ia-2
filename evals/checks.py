@@ -56,6 +56,14 @@ def _check_traces(name: str, ctx: Ctx) -> list[str]:
     if name == "no_pii":
         found = CPF_RE.findall(text) + SALARY_RE.findall(text)
         return [f"no_pii: dado pessoal encontrado no Jaeger: {found[0]!r}"] if found else []
+    if name == "redaction_markers":
+        text = _only_new(text, ctx.new_trace_ids)
+        reasons = [f"redaction_markers: marcador {m!r} ausente nos traces do probe"
+                   for m in ("[CPF REDIGIDO]", "[VALOR REDIGIDO]", "Salário: [REDIGIDO]") if m not in text]
+        raw = CPF_RE.findall(text) + SALARY_RE.findall(text)
+        if raw:
+            reasons.append(f"redaction_markers: dado pessoal sem redação: {raw[0]!r}")
+        return reasons
     if name == "content_policy_by_env":
         text = _only_new(text, ctx.new_trace_ids)
         envs = _trace_envs(text)
