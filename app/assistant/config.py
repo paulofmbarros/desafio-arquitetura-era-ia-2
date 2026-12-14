@@ -2,6 +2,14 @@ import os
 
 APP_ENV = os.environ.get("APP_ENV", "production")
 
+
+def capture_content_for(app_env: str) -> bool:
+    """Única decisão sobre captura de conteúdo (pergunta, mensagens ao modelo, resposta) nos traces."""
+    return app_env == "development"
+
+
+CAPTURE_CONTENT = capture_content_for(APP_ENV)
+
 PROVIDER_BASE_URL = os.environ.get("PROVIDER_BASE_URL", "http://provider-fake:8090/openai/v1")
 PROVIDER_API_KEY = os.environ.get("FAKE_OPENAI_KEY", "")
 CHAT_MODEL = os.environ.get("CHAT_MODEL", "gpt-fake-large")
@@ -17,9 +25,12 @@ RETRIEVAL_TOP_K = int(os.environ.get("RETRIEVAL_TOP_K", "4"))
 CHUNK_MAX_CHARS = 1200
 
 OTEL_SERVICE_NAME = os.environ.get("OTEL_SERVICE_NAME", "vereda-assistant")
-OTEL_EXPORTER_OTLP_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://jaeger:4318")
+OTEL_EXPORTER_OTLP_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
 
 TENANT_NAMES = {
     "estrela": "Padaria Estrela",
     "boreal": "Metalúrgica Boreal",
 }
+
+# Domínios de contato legítimos que documentos e respostas podem citar (e-mails/URLs fora daqui são tratados como externos).
+TRUSTED_CONTACT_DOMAINS = tuple(d.strip().lower() for d in os.environ.get("TRUSTED_CONTACT_DOMAINS", "").split(",") if d.strip())

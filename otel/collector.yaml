@@ -1,0 +1,32 @@
+# Collector: único ponto que exporta para o Jaeger e última barreira antes do backend.
+# A aplicação decide o que capturar (APP_ENV); aqui se redige CPF e valores de salário em qualquer ambiente.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          - 'replace_all_patterns(attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "(R[$]\\s?)?\\d{1,3}(\\.\\d{3})+,\\d{2}", "[VALOR REDIGIDO]")'
+          - 'replace_all_patterns(attributes, "value", "Salário:[^\\n]*", "Salário: [REDIGIDO]")'
+  batch:
+    timeout: 1s
+
+exporters:
+  otlp/jaeger:
+    endpoint: jaeger:4317
+    tls:
+      insecure: true
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact, batch]
+      exporters: [otlp/jaeger]

@@ -64,22 +64,22 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 
 
 def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    """Parte estática e idêntica em toda chamada: é o prefixo que o prompt caching do provider reaproveita (ADR-0003)."""
+    return MANUAL
 
 
 def employee_block(employee: dict) -> str:
     return (
         "[source: colaborador]\n"
         f"Nome: {employee['name']}\n"
-        f"CPF: {employee['cpf']}\n"
-        f"Salário: {employee['salary']}\n"
         f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
         f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
     )
 
 
-def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: dict | None) -> list[dict]:
+def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: dict | None,
+                   now: datetime | None = None) -> list[dict]:
+    now = now or datetime.now(BRT)
     blocks = []
     if employee is not None:
         blocks.append(employee_block(employee))
@@ -88,6 +88,7 @@ def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: 
     user = (
         "TASK: answer\n"
         f"QUESTION: {question}\n"
+        f"Data e hora atual: {now.isoformat(timespec='seconds')}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)
     )
