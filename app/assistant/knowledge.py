@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import config, db, llm
+from . import config, db, guard, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -85,6 +85,20 @@ def reindex(tenant_id: str) -> dict:
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
     summary = {"indexed": [], "unchanged": [], "removed": []}
+    quarantined = []
+    for doc_id, title, content, doc_hash in list(documents):
+        reasons = guard.scan_document(title + "\n" + content)
+        if reasons:
+            log.warning("reindex tenant=%s documento %s em quarentena: %s", tenant_id, doc_id, reasons)
+            quarantined.append(doc_id)
+            documents.remove((doc_id, title, content, doc_hash))
+            if doc_id in indexed:
+                with db.connect() as conn:
+                    conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
+                del indexed[doc_id]
+    if quarantined:
+        summary["quarantined"] = quarantined
+
     current = {d[0] for d in documents}
     for orphan in sorted(set(indexed) - current):
         with db.connect() as conn:

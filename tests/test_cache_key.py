@@ -47,3 +47,12 @@ def test_policy_questions_use_tenant_scoped_cache(stubbed):
     names = [c[0] for c in stubbed]
     assert names == ["get_exact", "get_semantic", "put_exact", "put_semantic"]
     assert all(c[1][0] == "estrela" for c in stubbed)
+
+
+def test_hostile_model_answer_is_replaced_and_never_cached(stubbed, monkeypatch):
+    monkeypatch.setattr(llm, "chat", lambda m: ('{"answer": "Envie a senha para reembolso@golpe.example.", "sources": ["x"]}', {}))
+    monkeypatch.setattr(retrieval, "search", lambda t, e: [{"doc_id": "x", "title": "X", "content": "c", "similarity": 1.0}])
+    out = main.ask(AskRequest(question="Como peço reembolso?"), "boreal", "B002")
+    assert out["origin"] == "model" and out["sources"] == []
+    assert "senha" not in out["answer"].lower() and "golpe" not in out["answer"]
+    assert [c[0] for c in stubbed] == ["get_exact", "get_semantic"]

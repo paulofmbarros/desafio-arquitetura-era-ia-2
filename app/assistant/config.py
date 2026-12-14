@@ -31,3 +31,6 @@ TENANT_NAMES = {
     "estrela": "Padaria Estrela",
     "boreal": "Metalúrgica Boreal",
 }
+
+# Domínios de contato legítimos que documentos e respostas podem citar (e-mails/URLs fora daqui são tratados como externos).
+TRUSTED_CONTACT_DOMAINS = tuple(d.strip().lower() for d in os.environ.get("TRUSTED_CONTACT_DOMAINS", "").split(",") if d.strip())

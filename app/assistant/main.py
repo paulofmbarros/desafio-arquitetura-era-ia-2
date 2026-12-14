@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -90,13 +90,17 @@ def ask(body: AskRequest,
         messages = build_messages(tenant_id, question, chunks, employee)
         text, usage = llm.chat(messages)
         answer, cited = parse_model_output(text)
+        blocked = not guard.check_answer(answer)
+        if blocked:
+            span.set_attribute("app.guard.blocked_answer", True)
+            answer, cited = guard.FALLBACK_ANSWER, []
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        if not personal:
+        if not personal and not blocked:
             cache.put_exact(tenant_id, question, response)
             cache.put_semantic(tenant_id, question, embedding, response)
 
@@ -119,6 +123,9 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    reasons = guard.scan_document(body.title + "\n" + body.content)
+    if reasons:
+        raise HTTPException(status_code=422, detail={"motivos": reasons})
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
     summary = knowledge.reindex(tenant_id)
     cache.invalidate_tenant(tenant_id)
