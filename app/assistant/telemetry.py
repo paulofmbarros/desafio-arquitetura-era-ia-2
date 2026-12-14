@@ -1,4 +1,4 @@
-"""Traces da aplicação, exportados por OTLP/HTTP."""
+"""Traces da aplicação, exportados por OTLP/HTTP para o OpenTelemetry Collector (que exporta ao Jaeger)."""
 
 from opentelemetry import trace
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
@@ -19,3 +19,9 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+
+def capture(span, key: str, value: str) -> None:
+    """Grava conteúdo (pergunta, mensagens, resposta) no span só quando o ambiente permite (development)."""
+    if config.CAPTURE_CONTENT:
+        span.set_attribute(key, value)

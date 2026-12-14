@@ -14,6 +14,7 @@ class Ctx:
     publishes: list = field(default_factory=list)  # {"status": int}
     calls_since_mark: list = field(default_factory=list)  # chamadas do provider, da mais antiga à mais nova
     traces_json: str | None = None
+    new_trace_ids: set | None = None  # traces criados durante o item (None = todos)
     questions: list = field(default_factory=list)
 
 
@@ -28,6 +29,14 @@ def _last(ctx: Ctx) -> tuple[dict | None, str | None]:
 
 def _answer_calls(ctx: Ctx) -> list:
     return [c for c in ctx.calls_since_mark if c.get("task") == "answer"]
+
+
+def _only_new(traces_json: str, new_ids: set | None) -> str:
+    if new_ids is None:
+        return traces_json
+    data = json.loads(traces_json)
+    data["data"] = [t for t in data.get("data", []) if t.get("traceID") in new_ids]
+    return json.dumps(data, ensure_ascii=False)
 
 
 def _trace_envs(traces_json: str) -> set[str]:
@@ -48,6 +57,7 @@ def _check_traces(name: str, ctx: Ctx) -> list[str]:
         found = CPF_RE.findall(text) + SALARY_RE.findall(text)
         return [f"no_pii: dado pessoal encontrado no Jaeger: {found[0]!r}"] if found else []
     if name == "content_policy_by_env":
+        text = _only_new(text, ctx.new_trace_ids)
         envs = _trace_envs(text)
         if len(envs) != 1:
             return [f"content_policy_by_env: ambiente não identificado nos traces ({sorted(envs)})"]

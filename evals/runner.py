@@ -142,6 +142,7 @@ def run_item(item: dict, cl: Clients) -> dict:
                     time.sleep(1)
                 time.sleep(3)
                 ctx.traces_json = cl.traces_text()
+                ctx.new_trace_ids = cl.trace_ids() - before
             ctx.calls_since_mark = [c for c in reversed(cl.calls()) if c["id"] not in state["marked"]]
             reasons += evaluate(expect, ctx)
         finally:

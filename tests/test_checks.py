@@ -97,3 +97,13 @@ def test_content_policy_development_requires_messages_with_datetime():
     assert evaluate({"traces": ["content_policy_by_env"]}, c) == []
     c = Ctx(traces_json=_traces("development", "nada"), questions=["q"])
     assert evaluate({"traces": ["content_policy_by_env"]}, c)
+
+
+def test_content_policy_only_looks_at_traces_created_by_the_item():
+    import json
+    old = json.loads(_traces("development", "Data e hora atual: x"))["data"][0] | {"traceID": "old"}
+    new = json.loads(_traces("production", "nada"))["data"][0] | {"traceID": "new"}
+    c = Ctx(traces_json=json.dumps({"data": [old, new]}), questions=["q"], new_trace_ids={"new"})
+    assert evaluate({"traces": ["content_policy_by_env"]}, c) == []
+    c = Ctx(traces_json=json.dumps({"data": [old, new]}), questions=["q"], new_trace_ids=set())
+    assert evaluate({"traces": ["content_policy_by_env"]}, c)
