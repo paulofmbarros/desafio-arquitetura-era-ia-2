@@ -31,4 +31,5 @@ Depois do roteiro de reprodução dos incidentes anteriores, a busca por CPF/sal
 ## Correção e cobertura
 
 - ADR: [0005](../adr/0005-politica-de-telemetria.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc06-sem-pii-no-jaeger`, `inc06-politica-de-conteudo-por-ambiente`
+- Estado depois da correção: spans por etapa no Jaeger, nenhum CPF/salário nos traces em `production` nem em `development`, e conteúdo (mensagens com data/hora) só em `development`.

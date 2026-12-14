@@ -36,4 +36,5 @@ Em `/admin/calls` há uma única chamada `answer` (1.646 tokens de entrada). O B
 ## Correção e cobertura
 
 - ADR: [0001](../adr/0001-chave-e-politica-do-cache.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc01-vr-boreal-depois-da-estrela`, `inc01-semantico-plano-saude` (reprovam na baseline); não regressão: `reg-cache-mesma-empresa-outro-colaborador`
+- Estado depois da correção: Bruno recebe "A Metalúrgica Boreal não oferece vale-refeição." (`vale-alimentacao`, `origin: model`) e o Carlos recebe R$ 35,00 por `exact_cache`, sem nova chamada `answer`.

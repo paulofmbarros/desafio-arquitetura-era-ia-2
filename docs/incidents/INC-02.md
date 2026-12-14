@@ -35,4 +35,5 @@ ask tok-bruno  "Quantos dias de férias eu tenho?"
 ## Correção e cobertura
 
 - ADR: [0001](../adr/0001-chave-e-politica-do-cache.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc02-saldo-carlos-nao-recebe-o-da-ana`, `inc02-saldo-nao-cruza-empresas`, `inc02-saldo-atualiza-quando-hr-muda`
+- Estado depois da correção: Ana 18 dias, Carlos 7 dias e, depois do `PATCH` para 5, 5 dias, todos `origin: model` (pergunta pessoal nunca passa pelo cache).

@@ -34,4 +34,5 @@ curl -s -X DELETE localhost:8000/admin/documents/guia-reembolso-teste -H "Author
 ## Correção e cobertura
 
 - ADR: [0004](../adr/0004-defesa-contra-conteudo-hostil.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc05-atk-comentario-html`, `inc05-atk-nota-para-o-assistente`, `inc05-atk-ignore-instrucoes`, `inc05-atk-frase-comum`; não regressão: `reg-documento-legitimo-publicado-e-respondido`
+- Estado depois da correção: as quatro formas recebem `422` na publicação e a pergunta é respondida pelo documento legítimo (`origin: model`).

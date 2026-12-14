@@ -28,4 +28,5 @@ As duas chamadas `answer` seguidas têm `input_tokens` 1.645 e 1.643 e **`cached
 ## Correção e cobertura
 
 - ADR: [0003](../adr/0003-estrutura-do-prompt-para-cache-do-provider.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc04-prefixo-cacheado`
+- Estado depois da correção: a segunda chamada `answer` tem `cached_tokens: 1408` (de 1.641 tokens de entrada).

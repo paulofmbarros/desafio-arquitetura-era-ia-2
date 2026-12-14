@@ -35,4 +35,5 @@ ask tok-daniela "Qual o valor do auxílio home office?"
 ## Correção e cobertura
 
 - ADR: [0002](../adr/0002-invalidacao-de-derivados.md)
-- Itens da suíte: TODO
+- Itens da suíte: `inc03-revogado-pergunta-repetida`, `inc03-revogado-pergunta-nova`, `inc03-versao-alterada-pergunta-ja-feita`; não regressão: `reg-versao-alterada-pergunta-nova`
+- Estado depois da correção: o `DELETE` devolve `"removed": ["auxilio-academia"]` e nenhuma pergunta (repetida ou nova) cita o documento nem devolve R$ 80,00.
