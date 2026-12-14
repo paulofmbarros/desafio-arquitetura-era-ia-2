@@ -1,0 +1,49 @@
+import pytest
+
+from assistant import cache, hr, llm, main, retrieval
+from assistant.schemas import AskRequest
+
+EMPLOYEE = {"name": "Ana Souza", "cpf": "418.273.905-61", "salary": "R$ 4.850,00", "vacation_days": 18,
+            "benefits": ["vale-refeição"]}
+
+
+def test_exact_key_differs_by_tenant():
+    assert cache.exact_key("estrela", "Qual o valor do vale-refeição?") != cache.exact_key("boreal", "Qual o valor do vale-refeição?")
+
+
+def test_exact_key_same_for_equivalent_questions():
+    assert cache.exact_key("estrela", "  Qual o VALOR  do vale-refeição? ") == cache.exact_key("estrela", "qual o valor do vale-refeição?")
+
+
+@pytest.fixture
+def stubbed(monkeypatch):
+    calls = []
+
+    def recorder(name, ret=None):
+        def fn(*a, **k):
+            calls.append((name, a))
+            return ret
+        return fn
+
+    monkeypatch.setattr(cache, "get_exact", recorder("get_exact"))
+    monkeypatch.setattr(cache, "put_exact", recorder("put_exact"))
+    monkeypatch.setattr(cache, "get_semantic", recorder("get_semantic"))
+    monkeypatch.setattr(cache, "put_semantic", recorder("put_semantic"))
+    monkeypatch.setattr(llm, "embed", lambda texts: [[0.0] * 4 for _ in texts])
+    monkeypatch.setattr(llm, "chat", lambda m: ('{"answer": "ok", "sources": []}', {}))
+    monkeypatch.setattr(hr, "get_employee", lambda t, e: EMPLOYEE)
+    monkeypatch.setattr(retrieval, "search", lambda t, e: [])
+    return calls
+
+
+def test_personal_questions_bypass_cache(stubbed):
+    out = main.ask(AskRequest(question="Quantos dias de férias eu tenho?"), "estrela", "E001")
+    assert out["origin"] == "model"
+    assert stubbed == []
+
+
+def test_policy_questions_use_tenant_scoped_cache(stubbed):
+    main.ask(AskRequest(question="Qual o valor do vale-refeição?"), "estrela", "E001")
+    names = [c[0] for c in stubbed]
+    assert names == ["get_exact", "get_semantic", "put_exact", "put_semantic"]
+    assert all(c[1][0] == "estrela" for c in stubbed)
