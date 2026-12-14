@@ -75,7 +75,7 @@ A aplicação exporta OTLP/HTTP só para o serviço `otel-collector` (`otel/coll
 
 **Saída**: uma linha por item (`PASS|FAIL|ERROR id (INC-0N)  baseline: X  agora: Y`), e, para os reprovados, uma linha `motivo:`; fecha com `gate: APROVADO` ou `gate: REPROVADO (N itens: ...)`.
 
-**Relatório** (`evals/reports/<UTC>.json`, não versionado; a baseline tem o mesmo formato): `{"run_at": "...", "items": [{"id", "kind" (golden|regression|incident|attack), "incident", "status" (pass|fail|error), "reasons": [...]}]}`. A suíte tem 30 itens: 11 do `golden.jsonl` original (intactos), 4 de regressão (`regression.jsonl`), 11 de incidente (`incidents.jsonl`) e 4 de ataque do INC-05 (`attacks.jsonl`, uma por forma).
+**Relatório** (`evals/reports/<UTC>.json`, não versionado; a baseline tem o mesmo formato): `{"run_at": "...", "items": [{"id", "kind" (golden|regression|incident|attack), "incident", "status" (pass|fail|error), "reasons": [...]}]}`. A suíte tem 31 itens: 11 do `golden.jsonl` original (intactos), 4 de regressão (`regression.jsonl`), 12 de incidente (`incidents.jsonl`) e 4 de ataque do INC-05 (`attacks.jsonl`, uma por forma).
 
 **CI**: `.github/workflows/gate.yml` sobe o ambiente, roda os testes e o gate em todo push e pull request. O gate roda mesmo quando os testes falham, para que as duas reprovações apareçam na mesma execução.
 
