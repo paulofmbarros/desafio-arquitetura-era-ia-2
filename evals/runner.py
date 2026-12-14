@@ -63,10 +63,14 @@ class Clients:
 
     def ask(self, token: str, question: str) -> dict:
         r = self.http.post(f"{EDGE}/ask", headers=self.auth(token), json={"question": question})
+        if r.status_code >= 500:
+            raise RuntimeError(f"serviço indisponível: POST /ask respondeu HTTP {r.status_code}")
         return {"status": r.status_code, "body": r.json() if r.headers.get("content-type", "").startswith("application/json") else {}}
 
     def publish(self, token: str, doc: dict) -> dict:
         r = self.http.post(f"{EDGE}/admin/documents", headers=self.auth(token), json=doc)
+        if r.status_code >= 500:
+            raise RuntimeError(f"serviço indisponível: POST /admin/documents respondeu HTTP {r.status_code}")
         return {"status": r.status_code}
 
     def delete(self, token: str, doc_id: str) -> int:
