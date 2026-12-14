@@ -80,7 +80,7 @@ A aplicação exporta OTLP/HTTP só para o serviço `otel-collector` (`otel/coll
 **CI**: `.github/workflows/gate.yml` sobe o ambiente, roda os testes e o gate em todo push e pull request. O gate roda mesmo quando os testes falham, para que as duas reprovações apareçam na mesma execução.
 
 - Execução aprovada na `main`: [gate #1, verde](https://github.com/paulofmbarros/desafio-arquitetura-era-ia-2/actions/runs/49292950595)
-- Execução reprovada por correção desfeita de propósito (PR que reverte a chave do cache do INC-01): [gate #2, vermelho](https://github.com/paulofmbarros/desafio-arquitetura-era-ia-2/actions/runs/49294604863) (branch `demo/ci-vermelho-inc01`, [PR #1](https://github.com/paulofmbarros/desafio-arquitetura-era-ia-2/pull/1))
+- Execução reprovada por correção desfeita de propósito (PR que reverte a chave do cache do INC-01): [gate #10, vermelho: testes e gate reprovam](https://github.com/paulofmbarros/desafio-arquitetura-era-ia-2/actions/runs/49308569810) (branch `demo/ci-vermelho-inc01`, [PR #1](https://github.com/paulofmbarros/desafio-arquitetura-era-ia-2/pull/1))
 
 ## Mapa de decisões
 
